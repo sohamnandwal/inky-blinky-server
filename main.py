@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse
 from pytubefix import YouTube
 from audioanalysis import get_final_output, get_peaks
 from pydub import AudioSegment
-import os, uvicorn
+import os, uvicorn, json
 
 app = FastAPI()
 
@@ -25,10 +25,13 @@ def root(song_id:str, request: Request):
     audio.export("songf.mp3", format="mp3")
     os.remove("song.mp3")
 
-    data = get_final_output(get_peaks(f"songf.mp3"))
-    print(data)
-    return data#[data, FileResponse(path="songf.mp3", media_type="audio/mpeg", filename="songf.mp3")]
+    peaks, energy = get_peaks(f"songf.mp3")
+    edict = {"energy":energy.tolist()}
+    data = get_final_output(peaks)
+    print(data, energy)
 
+    # return {"data":data, "file":FileResponse(path="songf.mp3", media_type="audio/mpeg"), "energy":energy}
+    return FileResponse(path="songf.mp3", media_type="audio/mpeg", headers={"data":json.dumps(data), "energy":json.dumps(edict)})
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

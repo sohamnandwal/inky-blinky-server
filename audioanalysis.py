@@ -40,14 +40,16 @@ def get_peaks(filename, show_graph=False):
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     audio_path = os.path.join(BASE_DIR, filename)
     print("Loading audio...", audio_path)
-    y, sr = librosa.load(audio_path, sr=None, duration=60)
+    y, sr = librosa.load(audio_path, sr=None)
     times = np.arange(len(y)) / sr
 
     data = {"sr":sr}
 
-
+    energypertime = average_energy(y, sr)
+    # print(len(y), len(times))
     # 3. Process and Plot
-    plt.figure(figsize=(14, 10))
+    if show_graph:
+        plt.figure(figsize=(14, 10))
 
     for i, (name, (low, high)) in enumerate(BANDS.items(), 1):
         print(f"Processing {name} band...")
@@ -83,14 +85,14 @@ def get_peaks(filename, show_graph=False):
     with open("data.json", "w") as f:
         json.dump(data, f)
 
-    print("Data saved to data.json!")
+    print("Data saved!")
 
     if show_graph:
         plt.tight_layout()
         print("Rendering plot...")
         plt.show()
     
-    return data
+    return data, energypertime
 
 def get_final_output(data):
     all_peaks = []
@@ -123,13 +125,13 @@ def get_final_output(data):
 
             delta_amp = abs(ahead_amp - current_amp)
             if delta_amp < 0.25: 
-                print(f"Merging peaks at {current_time:.2f}s and {ahead_time:.2f}s with amplitudes {current_amp:.2f} and {ahead_amp:.2f}")
+                # print(f"Merging peaks at {current_time:.2f}s and {ahead_time:.2f}s with amplitudes {current_amp:.2f} and {ahead_amp:.2f}")
                 chars += ahead_band
             elif ahead_amp > current_amp:
-                print(f"Switching to higher amplitude peak at {ahead_time:.2f}s ({ahead_amp:.2f}) vs {current_time:.2f}s ({current_amp:.2f})")
+                # print(f"Switching to higher amplitude peak at {ahead_time:.2f}s ({ahead_amp:.2f}) vs {current_time:.2f}s ({current_amp:.2f})")
                 chars = ahead_band
             else:
-                print(f"Keep higher amplitude peak at {current_time:.2f}s ({current_amp:.2f}) vs {ahead_time:.2f}s ({ahead_amp:.2f})")
+                # print(f"Keep higher amplitude peak at {current_time:.2f}s ({current_amp:.2f}) vs {ahead_time:.2f}s ({ahead_amp:.2f})")
                 chars = current_band
 
             ahead_index += 1
@@ -144,3 +146,11 @@ def get_final_output(data):
         json.dump(final_peaks, f)
     
     return final_peaks
+
+def average_energy(y, sr, jump_time=1) -> np.ndarray:
+    rms = librosa.feature.rms(y=y, frame_length=int(sr*jump_time), hop_length=int(sr*jump_time)).flatten()
+    m=np.max(rms)
+    rms = np.round(rms/m,2)
+    # print(len(rms))
+    return rms
+

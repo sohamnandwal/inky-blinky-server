@@ -26,12 +26,12 @@ def root(song_id:str, request: Request):
     os.remove("song.mp3")
 
     peaks, energy = get_peaks(f"songf.mp3")
-    edict = {"energy":energy.tolist()}
+    # edict = {"energy":energy.tolist()}
     data = get_final_output(peaks)
     print(data, energy)
 
     # return {"data":data, "file":FileResponse(path="songf.mp3", media_type="audio/mpeg"), "energy":energy}
-    return FileResponse(path="songf.mp3", media_type="audio/mpeg", headers={"data":json.dumps(data), "energy":json.dumps(edict)})
+    return FileResponse(path="songf.mp3", media_type="audio/mpeg", headers={"data":json.dumps(data)})
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

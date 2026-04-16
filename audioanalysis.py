@@ -116,6 +116,7 @@ def get_final_output(data):
         current_time, current_amp, current_band = all_peaks[current_index]
         chars = current_band
         at=current_time
+        add_time = current_time
         while ahead_index < len(all_peaks) and all_peaks[ahead_index][0] - current_time <= 1:
             ahead_time, ahead_amp, ahead_band = all_peaks[ahead_index]
             at =ahead_time
@@ -130,6 +131,7 @@ def get_final_output(data):
             elif ahead_amp > current_amp:
                 # print(f"Switching to higher amplitude peak at {ahead_time:.2f}s ({ahead_amp:.2f}) vs {current_time:.2f}s ({current_amp:.2f})")
                 chars = ahead_band
+                add_time = ahead_time
             else:
                 # print(f"Keep higher amplitude peak at {current_time:.2f}s ({current_amp:.2f}) vs {ahead_time:.2f}s ({ahead_amp:.2f})")
                 chars = current_band
@@ -137,7 +139,7 @@ def get_final_output(data):
             ahead_index += 1
         chars = ''.join(sorted(set(chars))) 
         
-        final_peaks[round((current_time+at)/2,2)] = chars 
+        final_peaks[add_time] = chars 
         current_index = ahead_index
         ahead_index = current_index + 1
 
